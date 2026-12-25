@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>CIN &amp; LLPIN Checker: validate and decode Indian company numbers</title>
+  <meta name="description" content="Check a list of Indian CINs and LLPINs, see which rule failed, and decode state, year and company type. Runs entirely in your browser.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Crect x='6' y='19' width='20' height='5' fill='%2348e5ff'/%3E%3Cpath d='M7 9h18M7 14h12' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <canvas id="grid" aria-hidden="true"></canvas>
+  <a class="skip" href="#input">Skip to the checker</a>
+  <header class="top">
+    <div class="wrap">
+      <p class="brand">CIN &amp; LLPIN Check</p>
+      <p class="privacy">Nothing you paste leaves this browser</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Read what a company number says.</h1>
+      <p>Paste CINs and LLPINs, one per line. Each is checked rule by rule and decoded.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="entry" aria-labelledby="entry-title">
+        <h2 id="entry-title">Your list</h2>
+        <label for="input">CINs and LLPINs, one per line</label>
+        <textarea id="input" rows="9" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" wrap="off" aria-describedby="live" placeholder="L17110MH1973PLC019786&#10;AAB-1234"></textarea>
+        <p id="live" class="live" data-state="idle">Start typing to check as you go.</p>
+        <div class="actions">
+          <button type="button" id="check" class="btn primary">Check numbers</button>
+          <button type="button" id="example" class="btn">Load example</button>
+          <button type="button" id="clear" class="btn quiet">Clear</button>
+        </div>
+        <p class="muted hint">Ctrl or ⌘ + Enter jumps to the results.</p>
+      </section>
+
+      <section class="results" id="results" aria-labelledby="results-title" tabindex="-1">
+        <h2 id="results-title">Results</h2>
+        <p id="status" class="sr-only" role="status"></p>
+
+        <div id="empty" class="empty">
+          <p class="empty-title">No numbers yet</p>
+          <p>Paste a list into the box, or load the example. A company number looks like <code>L17110MH1973PLC019786</code> and an LLP number like <code>AAB-1234</code>.</p>
+          <button type="button" class="btn" data-action="example">Load example</button>
+        </div>
+
+        <div id="report" hidden>
+          <dl class="summary">
+            <div><dt>Entries</dt><dd id="n-total">0</dd></div>
+            <div class="is-valid"><dt>Valid</dt><dd id="n-valid">0</dd></div>
+            <div class="is-invalid"><dt>Invalid</dt><dd id="n-invalid">0</dd></div>
+          </dl>
+          <p id="breakdown" class="muted"></p>
+          <div class="toolbar">
+            <div class="filters" role="group" aria-label="Filter results">
+              <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="chip" data-filter="valid" aria-pressed="false">Valid</button>
+              <button type="button" class="chip" data-filter="invalid" aria-pressed="false">Invalid</button>
+              <button type="button" class="chip" data-filter="flagged" aria-pressed="false">With notes</button>
+            </div>
+            <button type="button" id="export" class="btn quiet">Download CSV</button>
+          </div>
+          <p id="none" class="muted" hidden>No entries match this filter.</p>
+          <ol id="list" class="cards"></ol>
+          <nav class="pager" aria-label="Result pages">
+            <button type="button" class="btn" id="prev">Previous</button>
+            <span id="page-info"></span>
+            <button type="button" class="btn" id="next">Next</button>
+          </nav>
+        </div>
+      </section>
+    </div>
+
+    <section class="specimen" aria-labelledby="specimen-title">
+      <div class="specimen-head">
+        <h2 id="specimen-title">Anatomy of a CIN</h2>
+        <p id="specimen-source" class="muted">Example. Select a part to see what it means.</p>
+      </div>
+      <div id="specimen" class="segments segments-large"></div>
+      <p id="specimen-explain" class="explain"></p>
+    </section>
+
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">What this check can and cannot tell you</h2>
+      <div class="note-grid">
+        <div>
+          <h3>Format, not existence</h3>
+          <p>“Valid” means the number is correctly formed. It does not prove the entity exists or is active. Confirm that on MCA master data.</p>
+        </div>
+        <div>
+          <h3>LLPINs say very little</h3>
+          <p>An LLPIN is three letters, a hyphen and four digits. Unlike a CIN, it does not encode state, year of incorporation or type. Those are on the LLP’s MCA record.</p>
+        </div>
+        <div>
+          <h3>A CIN can change</h3>
+          <p>Listing, conversion or a move to another state can give a company a new CIN. The state shown is the one encoded in the number.</p>
+        </div>
+        <div>
+          <h3>Industry codes are broad</h3>
+          <p>The number records the activity declared when it was issued, under whichever National Industrial Classification applied then. Only the two-digit division is read.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p class="muted">An independent format checker. Not affiliated with the Ministry of Corporate Affairs.</p>
+  </footer>
+
+  <noscript><p class="wrap">This checker needs JavaScript. It runs entirely on your device.</p></noscript>
+  <script src="js/tables.js"></script>
+  <script src="js/validator.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/effects.js"></script>
+</body>
+</html>
